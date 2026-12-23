@@ -16,7 +16,6 @@
       --primary-dark: #15512d;
       --danger: #b42318;
       --border: #d5dfd6;
-      --ok: #15803d;
     }
     * { box-sizing: border-box; }
     body {
@@ -50,6 +49,7 @@
       background: rgba(255,255,255,0.18);
       padding: 4px 8px;
       border-radius: 999px;
+      white-space: nowrap;
     }
     main {
       max-width: 900px;
@@ -58,16 +58,44 @@
       display: grid;
       gap: 14px;
     }
+    .tabs {
+      display: flex;
+      gap: 8px;
+    }
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: #e6ede7;
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 0.96rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .tab-panel[hidden] {
+      display: none;
+    }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 14px;
+      margin-bottom: 14px;
     }
-    .grid-3 {
+    .grid-meta {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
       gap: 10px;
+    }
+    .form-stack {
+      display: grid;
+      gap: 12px;
+      max-width: 640px;
     }
     label {
       display: block;
@@ -76,12 +104,14 @@
       margin-bottom: 4px;
       font-weight: 600;
     }
-    input {
+    input, select {
       width: 100%;
       padding: 11px 12px;
       border: 1px solid var(--border);
       border-radius: 8px;
       font-size: 1rem;
+      background: #fff;
+      color: var(--text);
     }
     .controls {
       display: flex;
@@ -154,6 +184,21 @@
       font-size: 1.05rem;
       margin-top: 10px;
     }
+    .parcelle-pill {
+      display: inline-block;
+      margin-top: 8px;
+      font-size: 0.85rem;
+      color: var(--primary-dark);
+      background: #e6f2ea;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+    .hint {
+      font-size: 0.88rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
   </style>
 </head>
 <body>
@@ -164,85 +209,138 @@
       </svg>
       <span>ArboStock</span>
     </div>
-    <div id="cloudStatus" class="badge-cloud">Supabase : à configurer</div>
+    <div id="cloudStatus" class="badge-cloud">Supabase : vérification...</div>
   </header>
 
   <main>
-    <section class="card">
-      <div class="grid-3">
-        <div>
-          <label for="parcelle">Parcelle</label>
-          <input id="parcelle" type="text" placeholder="Ex. Nord" />
-        </div>
-        <div>
-          <label for="variete">Variété / Essence</label>
-          <input id="variete" type="text" placeholder="Ex. Acer platanoides" />
-        </div>
-        <div>
-          <label for="ligne">Numéro de ligne</label>
-          <input id="ligne" type="text" value="1" />
-        </div>
-      </div>
+    <nav class="tabs" aria-label="Sections">
+      <button id="tabInventaire" class="tab-btn active" type="button">Inventaire</button>
+      <button id="tabSupabase" class="tab-btn" type="button">Supabase</button>
+    </nav>
 
-      <div class="controls">
-        <button id="btnVoice" class="btn-primary" type="button">Démarrer la dictée vocale</button>
-        <button id="btnUndo" class="btn-secondary" type="button">Annuler dernier</button>
-        <button id="btnSaveRow" class="btn-primary" type="button">Valider &amp; envoyer le rang</button>
-        <button id="btnClearRow" class="btn-secondary" type="button">Remettre à 0</button>
-      </div>
-      <div id="status" class="status">Prêt. Dites par exemple : 6, 8, 10, 12, 14, 16, 18, 20, 25…</div>
-    </section>
+    <div id="panelInventaire" class="tab-panel">
+      <section class="card">
+        <div class="grid-meta">
+          <div>
+            <label for="parcelle">Parcelle</label>
+            <input id="parcelle" type="text" placeholder="Ex. Nord" />
+          </div>
+          <div>
+            <label for="variete">Variété / Essence</label>
+            <input id="variete" type="text" placeholder="Ex. Acer platanoides" />
+          </div>
+          <div>
+            <label for="forme">Forme</label>
+            <select id="forme">
+              <option value="Tiges">Tiges</option>
+              <option value="Cépées">Cépées</option>
+            </select>
+          </div>
+          <div>
+            <label for="ligne">Numéro de ligne</label>
+            <input id="ligne" type="text" value="1" />
+          </div>
+        </div>
 
-    <section class="card">
-      <div class="calibres-grid" id="calibresGrid"></div>
-      <div class="total-line">Total ligne en cours : <span id="currentTotal">0</span> arbres</div>
-    </section>
+        <div id="parcelleInfo" class="parcelle-pill">Parcelle active : Parcelle (0 ligne)</div>
 
-    <section class="card">
-      <div class="controls" style="margin-top:0; margin-bottom:10px;">
-        <button id="btnExportXlsx" class="btn-primary" type="button">Export Excel (.xlsx)</button>
-        <button id="btnExportCsv" class="btn-secondary" type="button">Export CSV (.csv)</button>
-        <button id="btnClearHistory" class="btn-danger" type="button">Vider l'historique local</button>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Parcelle</th>
-              <th>Variété</th>
-              <th>Ligne</th>
-              <th>Total</th>
-              <th>Détail</th>
-            </tr>
-          </thead>
-          <tbody id="historyBody"></tbody>
-        </table>
-      </div>
-    </section>
+        <div class="controls">
+          <button id="btnVoice" class="btn-primary" type="button">Démarrer la dictée vocale</button>
+          <button id="btnUndo" class="btn-secondary" type="button">Annuler dernier</button>
+          <button id="btnSaveRow" class="btn-primary" type="button">Valider &amp; envoyer le rang</button>
+          <button id="btnClearRow" class="btn-secondary" type="button">Remettre à 0</button>
+        </div>
+        <div id="status" class="status">Prêt. Dites 6/8, 8/10, 10/12… ou « rang suivant » / « ligne suivante » / « annuler ».</div>
+      </section>
+
+      <section class="card">
+        <div class="calibres-grid" id="calibresGrid"></div>
+        <div class="total-line">Total ligne en cours : <span id="currentTotal">0</span> arbres</div>
+      </section>
+
+      <section class="card">
+        <div class="controls" style="margin-top:0; margin-bottom:10px;">
+          <button id="btnExportXlsx" class="btn-primary" type="button">Export Excel parcelle (.xlsx)</button>
+          <button id="btnExportAllSheets" class="btn-secondary" type="button">Export tout (1 onglet/parcelle)</button>
+          <button id="btnExportCsv" class="btn-secondary" type="button">Export CSV parcelle (.csv)</button>
+          <button id="btnClearHistory" class="btn-danger" type="button">Vider l'historique local</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Parcelle</th>
+                <th>Variété</th>
+                <th>Forme</th>
+                <th>Ligne</th>
+                <th>Total</th>
+                <th>Détail</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <div id="panelSupabase" class="tab-panel" hidden>
+      <section class="card">
+        <h2 style="margin:0 0 8px; font-size:1.1rem;">Paramètres Supabase</h2>
+        <p class="hint">
+          Enregistrés dans le navigateur (<code>localStorage</code>) pour cet appareil. Vous pouvez modifier l’URL, la clé publique et la table sans retoucher le fichier HTML.
+        </p>
+        <div class="form-stack">
+          <div>
+            <label for="sbUrl">URL du projet Supabase</label>
+            <input id="sbUrl" type="url" placeholder="https://xxxx.supabase.co" />
+          </div>
+          <div>
+            <label for="sbKey">Clé publique (anon / publishable)</label>
+            <input id="sbKey" type="text" placeholder="sb_publishable_... ou eyJ..." />
+          </div>
+          <div>
+            <label for="sbTable">Nom de la table</label>
+            <input id="sbTable" type="text" placeholder="inventaire" />
+          </div>
+        </div>
+        <div class="controls">
+          <button id="btnSaveSupabase" class="btn-primary" type="button">Enregistrer &amp; tester la connexion</button>
+          <button id="btnResetSupabase" class="btn-secondary" type="button">Réinitialiser défaut</button>
+        </div>
+        <div id="sbStatus" class="status"></div>
+      </section>
+    </div>
   </main>
 
   <script>
-    // === CONFIGURATION SUPABASE ===
-    const SUPABASE_URL = 'https://evgwihokenefqmpwpefj.supabase.co';
-    // Remplacez par votre clé publique (anon / publishable) — JAMAIS la clé secrète / service_role
-    const SUPABASE_ANON_KEY = 'sb_publishable_jb5lXc5_DzBfsJ90u3A38Q_iaH5s_6p';
+    // === ONGLETS ===
+    const tabInventaire = document.getElementById('tabInventaire');
+    const tabSupabase = document.getElementById('tabSupabase');
+    const panelInventaire = document.getElementById('panelInventaire');
+    const panelSupabase = document.getElementById('panelSupabase');
 
-    const hasSupabaseConfig =
-      SUPABASE_URL.startsWith('https://') &&
-      SUPABASE_ANON_KEY &&
-      !SUPABASE_ANON_KEY.includes('COLLEZ_ICI');
+    function setTab(name) {
+      const isSb = name === 'supabase';
+      tabInventaire.classList.toggle('active', !isSb);
+      tabSupabase.classList.toggle('active', isSb);
+      panelInventaire.hidden = isSb;
+      panelSupabase.hidden = !isSb;
+    }
 
-    const db = hasSupabaseConfig
-      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-      : null;
+    tabInventaire.addEventListener('click', () => setTab('inventaire'));
+    tabSupabase.addEventListener('click', () => setTab('supabase'));
 
-    const cloudBadge = document.getElementById('cloudStatus');
-    cloudBadge.textContent = db ? 'Supabase : connecté' : 'Supabase : clé manquante';
-
-    // === CALIBRES ===
+    // === CALIBRES & STOCKAGE ===
     const CALIBRES = ['6/8', '8/10', '10/12', '12/14', '14/16', '16/18', '18/20', '20/25', '25/30'];
     const STORAGE_KEY_ROWS = 'arbostock_rows_v1';
     const STORAGE_KEY_META = 'arbostock_meta_v1';
+    const STORAGE_KEY_SB = 'arbostock_supabase_v1';
+
+    const DEFAULT_SB = {
+      url: 'https://evgwihokenefqmpwpefj.supabase.co',
+      key: 'sb_publishable_jb5lXc5_DzBfsJ90u3A38Q_iaH5s_6p',
+      table: 'inventaire'
+    };
 
     let currentCounts = Object.fromEntries(CALIBRES.map(c => [c, 0]));
     let historyRows = JSON.parse(localStorage.getItem(STORAGE_KEY_ROWS) || '[]');
@@ -250,25 +348,98 @@
 
     const parcelleInput = document.getElementById('parcelle');
     const varieteInput = document.getElementById('variete');
+    const formeSelect = document.getElementById('forme');
     const ligneInput = document.getElementById('ligne');
     const statusEl = document.getElementById('status');
+    const parcelleInfoEl = document.getElementById('parcelleInfo');
+    const cloudBadge = document.getElementById('cloudStatus');
 
-    const savedMeta = JSON.parse(localStorage.getItem(STORAGE_KEY_META) || '{}');
-    if (savedMeta.parcelle) parcelleInput.value = savedMeta.parcelle;
-    if (savedMeta.variete) varieteInput.value = savedMeta.variete;
-    if (savedMeta.ligne) ligneInput.value = savedMeta.ligne;
+    const sbUrlInput = document.getElementById('sbUrl');
+    const sbKeyInput = document.getElementById('sbKey');
+    const sbTableInput = document.getElementById('sbTable');
+    const sbStatusEl = document.getElementById('sbStatus');
 
-    function saveMeta() {
-      localStorage.setItem(STORAGE_KEY_META, JSON.stringify({
-        parcelle: parcelleInput.value.trim(),
-        variete: varieteInput.value.trim(),
-        ligne: ligneInput.value.trim()
-      }));
+    function loadSupabaseConfig() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_SB) || 'null');
+        return {
+          url: (saved && saved.url) ? saved.url.trim() : DEFAULT_SB.url,
+          key: (saved && saved.key) ? saved.key.trim() : DEFAULT_SB.key,
+          table: (saved && saved.table) ? saved.table.trim() : DEFAULT_SB.table
+        };
+      } catch (_) {
+        return { ...DEFAULT_SB };
+      }
     }
 
-    parcelleInput.addEventListener('input', saveMeta);
-    varieteInput.addEventListener('input', saveMeta);
-    ligneInput.addEventListener('input', saveMeta);
+    let sbConfig = loadSupabaseConfig();
+    sbUrlInput.value = sbConfig.url;
+    sbKeyInput.value = sbConfig.key;
+    sbTableInput.value = sbConfig.table;
+
+    let db = null;
+
+    async function initSupabase(showFeedback = false) {
+      sbConfig = {
+        url: sbUrlInput.value.trim() || DEFAULT_SB.url,
+        key: sbKeyInput.value.trim() || DEFAULT_SB.key,
+        table: (sbTableInput.value.trim() || DEFAULT_SB.table).replace(/^public\./, '')
+      };
+
+      if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+        cloudBadge.textContent = 'Supabase : SDK absent';
+        if (showFeedback) sbStatusEl.textContent = 'SDK Supabase non chargé (vérifiez la connexion internet).';
+        return false;
+      }
+      if (!sbConfig.url.startsWith('https://') || !sbConfig.key) {
+        cloudBadge.textContent = 'Supabase : à configurer';
+        if (showFeedback) sbStatusEl.textContent = 'URL ou clé manquante.';
+        return false;
+      }
+
+      try {
+        db = window.supabase.createClient(sbConfig.url, sbConfig.key);
+        const { error } = await db.from(sbConfig.table).select('id').limit(1);
+        if (error) {
+          cloudBadge.textContent = `Supabase : erreur (${error.code || 'RLS'})`;
+          if (showFeedback) sbStatusEl.textContent = `Erreur : ${error.message}`;
+          return false;
+        }
+        cloudBadge.textContent = 'Supabase : connecté';
+        if (showFeedback) sbStatusEl.textContent = `Connexion OK sur la table « ${sbConfig.table} ».`;
+        return true;
+      } catch (e) {
+        cloudBadge.textContent = 'Supabase : hors ligne';
+        if (showFeedback) sbStatusEl.textContent = `Erreur réseau : ${e.message}`;
+        return false;
+      }
+    }
+
+    document.getElementById('btnSaveSupabase').addEventListener('click', async () => {
+      const cfg = {
+        url: sbUrlInput.value.trim(),
+        key: sbKeyInput.value.trim(),
+        table: (sbTableInput.value.trim() || 'inventaire').replace(/^public\./, '')
+      };
+      localStorage.setItem(STORAGE_KEY_SB, JSON.stringify(cfg));
+      sbStatusEl.textContent = 'Paramètres enregistrés. Test de connexion en cours…';
+      await initSupabase(true);
+    });
+
+    document.getElementById('btnResetSupabase').addEventListener('click', async () => {
+      localStorage.removeItem(STORAGE_KEY_SB);
+      sbUrlInput.value = DEFAULT_SB.url;
+      sbKeyInput.value = DEFAULT_SB.key;
+      sbTableInput.value = DEFAULT_SB.table;
+      sbStatusEl.textContent = 'Valeurs par défaut restaurées.';
+      await initSupabase(true);
+    });
+
+    // === AFFICHAGE INVENTAIRE ===
+    function updateTotal() {
+      const total = Object.values(currentCounts).reduce((a, b) => a + b, 0);
+      document.getElementById('currentTotal').textContent = total;
+    }
 
     function renderCalibres() {
       const grid = document.getElementById('calibresGrid');
@@ -300,29 +471,23 @@
       updateTotal();
     }
 
-    function updateTotal() {
-      const total = Object.values(currentCounts).reduce((a, b) => a + b, 0);
-      document.getElementById('currentTotal').textContent = total;
+    function normalizeParcelle(name) {
+      return (name || '').trim() || 'Parcelle';
     }
 
-    function renderHistory() {
-      const tbody = document.getElementById('historyBody');
-      tbody.innerHTML = '';
-      historyRows.forEach(row => {
-        const detail = CALIBRES
-          .filter(c => (row.calibres[c] || 0) > 0)
-          .map(c => `${c}:${row.calibres[c]}`)
-          .join(' · ');
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-          <td>${escapeHtml(row.parcelle)}</td>
-          <td>${escapeHtml(row.variete || '')}</td>
-          <td>${escapeHtml(row.ligne)}</td>
-          <td><strong>${row.total}</strong></td>
-          <td>${escapeHtml(detail)}</td>
-        `;
-        tbody.appendChild(tr);
-      });
+    function saveMeta() {
+      localStorage.setItem(STORAGE_KEY_META, JSON.stringify({
+        parcelle: parcelleInput.value.trim(),
+        variete: varieteInput.value.trim(),
+        forme: formeSelect.value,
+        ligne: ligneInput.value.trim()
+      }));
+    }
+
+    function updateParcellePill() {
+      const current = normalizeParcelle(parcelleInput.value);
+      const count = historyRows.filter(r => normalizeParcelle(r.parcelle) === current).length;
+      parcelleInfoEl.textContent = `Parcelle active : ${current} (${count} ligne${count > 1 ? 's' : ''})`;
     }
 
     function escapeHtml(str) {
@@ -331,23 +496,114 @@
       }[s]));
     }
 
+    function renderHistory() {
+      const activeParcelle = normalizeParcelle(parcelleInput.value);
+      const tbody = document.getElementById('historyBody');
+      tbody.innerHTML = '';
+      const rowsToShow = historyRows.filter(r => normalizeParcelle(r.parcelle) === activeParcelle);
+      rowsToShow.forEach(row => {
+        const detail = CALIBRES
+          .filter(c => (row.calibres[c] || 0) > 0)
+          .map(c => `${c}:${row.calibres[c]}`)
+          .join(' · ');
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${escapeHtml(row.parcelle)}</td>
+          <td>${escapeHtml(row.variete || '')}</td>
+          <td>${escapeHtml(row.forme || 'Tiges')}</td>
+          <td>${escapeHtml(row.ligne)}</td>
+          <td><strong>${row.total}</strong></td>
+          <td>${escapeHtml(detail)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+      updateParcellePill();
+    }
+
+    const savedMeta = JSON.parse(localStorage.getItem(STORAGE_KEY_META) || '{}');
+    if (savedMeta.parcelle) parcelleInput.value = savedMeta.parcelle;
+    if (savedMeta.variete) varieteInput.value = savedMeta.variete;
+    if (savedMeta.forme === 'Tiges' || savedMeta.forme === 'Cépées') formeSelect.value = savedMeta.forme;
+    if (savedMeta.ligne) ligneInput.value = savedMeta.ligne;
+
+    let lastParcelleKey = normalizeParcelle(parcelleInput.value);
+
+    parcelleInput.addEventListener('input', () => {
+      saveMeta();
+      const nextKey = normalizeParcelle(parcelleInput.value);
+      if (nextKey !== lastParcelleKey) {
+        const prevCount = historyRows.filter(r => normalizeParcelle(r.parcelle) === lastParcelleKey).length;
+        if (prevCount > 0) {
+          statusEl.textContent = `Changement de parcelle : « ${lastParcelleKey} » (${prevCount} lignes) est isolée dans son propre export. Nouvelle parcelle : « ${nextKey} ».`;
+        }
+        ligneInput.value = '1';
+        saveMeta();
+        lastParcelleKey = nextKey;
+      }
+      updateParcellePill();
+    });
+
+    varieteInput.addEventListener('input', saveMeta);
+    formeSelect.addEventListener('change', saveMeta);
+    ligneInput.addEventListener('input', saveMeta);
+
+    renderCalibres();
+    renderHistory();
+    initSupabase(false);
+
     // === RECONNAISSANCE VOCALE ===
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     let recognition = null;
     let isListening = false;
 
     function mapTranscriptToCalibre(text) {
-      const t = text.toLowerCase().replace(',', '.');
+      const t = text
+        .toLowerCase()
+        .replace(/[,;]/g, ' ')
+        .replace(/\b(calibre|du|de|des|en|sur|a|à|et)\b/g, ' ')
+        .replace(/\//g, ' ')
+        .replace(/-/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
       if (t.includes('annul')) return '__UNDO__';
-      if (t.includes('25') || t.includes('30')) return '25/30';
-      if (t.includes('20')) return '20/25';
-      if (t.includes('18')) return '18/20';
-      if (t.includes('16')) return '16/18';
-      if (t.includes('14')) return '14/16';
-      if (t.includes('12')) return '12/14';
-      if (t.includes('10') || t.includes('dix')) return '10/12';
-      if (t.includes('8') || t.includes('huit')) return '8/10';
-      if (t.includes('6') || t.includes('six')) return '6/8';
+      if (t.includes('rang suivant') || t.includes('ligne suivante')) return '__NEXT_ROW__';
+
+      const wordsToNum = {
+        'six': 6, '6': 6,
+        'huit': 8, '8': 8,
+        'dix': 10, '10': 10,
+        'douze': 12, '12': 12,
+        'quatorze': 14, '14': 14,
+        'seize': 16, '16': 16,
+        'dix huit': 18, '18': 18,
+        'vingt': 20, '20': 20,
+        'vingt cinq': 25, '25': 25,
+        'trente': 30, '30': 30
+      };
+
+      const calibresByLow = {
+        6: '6/8', 8: '8/10', 10: '10/12', 12: '12/14', 14: '14/16',
+        16: '16/18', 18: '18/20', 20: '20/25', 25: '25/30'
+      };
+
+      const nums = [];
+      const tokens = t.split(' ');
+      for (let i = 0; i < tokens.length; i++) {
+        const pair2 = tokens[i] + ' ' + (tokens[i + 1] || '');
+        if (wordsToNum[pair2] !== undefined) {
+          nums.push(wordsToNum[pair2]);
+          i++;
+        } else if (wordsToNum[tokens[i]] !== undefined) {
+          nums.push(wordsToNum[tokens[i]]);
+        }
+      }
+
+      if (nums.length >= 2 && calibresByLow[nums[0]]) return calibresByLow[nums[0]];
+      if (nums.length === 1) {
+        if (calibresByLow[nums[0]]) return calibresByLow[nums[0]];
+        if (nums[0] === 30) return '25/30';
+      }
       return null;
     }
 
@@ -370,6 +626,9 @@
             if (mapped === '__UNDO__') {
               document.getElementById('btnUndo').click();
               statusEl.textContent = `Entendu "${transcript}" → dernier coup annulé.`;
+            } else if (mapped === '__NEXT_ROW__') {
+              document.getElementById('btnSaveRow').click();
+              statusEl.textContent = `Entendu "${transcript}" → rang validé, passage à la ligne suivante.`;
             } else if (mapped) {
               adjustCalibre(mapped, 1);
               statusEl.textContent = `Entendu "${transcript}" → +1 en ${mapped}.`;
@@ -424,29 +683,29 @@
       renderCalibres();
     });
 
-    // === ENVOI SUPABASE ===
-    async function sauvegarderRangSurSupabase(parcelle, variete, ligne, calibresObj, total) {
+    async function sauvegarderRangSurSupabase(parcelle, variete, forme, ligne, calibresObj, total) {
       if (!db) return false;
       const { error } = await db
-        .from('inventaire')
+        .from(sbConfig.table)
         .insert([{
-          parcelle,
-          variete,
+          parcelle, variete, forme,
           ligne: String(ligne),
           calibres: calibresObj,
           total_arbres: total
         }]);
       if (error) {
-        console.error('Erreur Supabase :', error.message);
+        cloudBadge.textContent = 'Supabase : erreur';
         statusEl.textContent = 'Sauvé en local, mais erreur Supabase : ' + error.message;
         return false;
       }
+      cloudBadge.textContent = 'Supabase : connecté';
       return true;
     }
 
     document.getElementById('btnSaveRow').addEventListener('click', async () => {
-      const parcelle = parcelleInput.value.trim() || 'Parcelle';
+      const parcelle = normalizeParcelle(parcelleInput.value);
       const variete = varieteInput.value.trim();
+      const forme = formeSelect.value || 'Tiges';
       const ligne = ligneInput.value.trim() || '1';
       const calibresCopy = { ...currentCounts };
       const total = Object.values(calibresCopy).reduce((a, b) => a + b, 0);
@@ -456,23 +715,19 @@
         return;
       }
 
-      const row = {
+      historyRows.unshift({
         date: new Date().toISOString(),
-        parcelle,
-        variete,
-        ligne,
+        parcelle, variete, forme, ligne,
         calibres: calibresCopy,
         total
-      };
-
-      historyRows.unshift(row);
+      });
       localStorage.setItem(STORAGE_KEY_ROWS, JSON.stringify(historyRows));
       renderHistory();
 
-      const cloudOk = await sauvegarderRangSurSupabase(parcelle, variete, ligne, calibresCopy, total);
+      const cloudOk = await sauvegarderRangSurSupabase(parcelle, variete, forme, ligne, calibresCopy, total);
       statusEl.textContent = cloudOk
-        ? `Ligne ${ligne} (${total} arbres) enregistrée en local et sur Supabase.`
-        : `Ligne ${ligne} (${total} arbres) enregistrée en local.`;
+        ? `Parcelle ${parcelle} — Ligne ${ligne} (${forme}, ${total} arbres) enregistrée en local et sur Supabase.`
+        : `Parcelle ${parcelle} — Ligne ${ligne} (${forme}, ${total} arbres) enregistrée en local.`;
 
       const nextLigne = Number(ligne);
       ligneInput.value = Number.isFinite(nextLigne) && nextLigne > 0 ? String(nextLigne + 1) : ligne;
@@ -483,19 +738,22 @@
       renderCalibres();
     });
 
-    // === EXPORTS ===
-    function buildExportFilename(ext) {
-      const parcelle = (parcelleInput.value.trim() || 'Parcelle').replace(/[^a-zA-Z0-9_-]/g, '_');
-      const date = new Date().toISOString().slice(0, 10);
-      return `ArboStock_${parcelle}_${date}.${ext}`;
+    function sanitizeFilenamePart(str) {
+      return (str || 'Parcelle').replace(/[^a-zA-Z0-9_-]/g, '_');
     }
 
-    function rowsToFlatObjects() {
-      return historyRows.map(r => {
+    function buildExportFilename(parcelle, ext) {
+      const date = new Date().toISOString().slice(0, 10);
+      return `ArboStock_Parcelle_${sanitizeFilenamePart(parcelle)}_${date}.${ext}`;
+    }
+
+    function rowsToFlatObjects(rows) {
+      return rows.map(r => {
         const obj = {
           Date: r.date.slice(0, 10),
-          Parcelle: r.parcelle,
+          Parcelle: normalizeParcelle(r.parcelle),
           Variete: r.variete || '',
+          Forme: r.forme || 'Tiges',
           Ligne: r.ligne,
           Total: r.total
         };
@@ -504,17 +762,51 @@
       });
     }
 
+    function getActiveParcelleRows() {
+      const activeParcelle = normalizeParcelle(parcelleInput.value);
+      return historyRows.filter(r => normalizeParcelle(r.parcelle) === activeParcelle);
+    }
+
     document.getElementById('btnExportXlsx').addEventListener('click', () => {
-      if (!historyRows.length) return;
-      const ws = XLSX.utils.json_to_sheet(rowsToFlatObjects());
+      const activeParcelle = normalizeParcelle(parcelleInput.value);
+      const rows = getActiveParcelleRows();
+      if (!rows.length) {
+        statusEl.textContent = `Aucune ligne à exporter pour la parcelle « ${activeParcelle} ».`;
+        return;
+      }
+      const ws = XLSX.utils.json_to_sheet(rowsToFlatObjects(rows));
       const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Inventaire');
-      XLSX.writeFile(wb, buildExportFilename('xlsx'));
+      XLSX.utils.book_append_sheet(wb, ws, sanitizeFilenamePart(activeParcelle).slice(0, 31) || 'Parcelle');
+      XLSX.writeFile(wb, buildExportFilename(activeParcelle, 'xlsx'));
+    });
+
+    document.getElementById('btnExportAllSheets').addEventListener('click', () => {
+      if (!historyRows.length) {
+        statusEl.textContent = 'Aucune ligne à exporter.';
+        return;
+      }
+      const grouped = new Map();
+      historyRows.forEach(r => {
+        const p = normalizeParcelle(r.parcelle);
+        if (!grouped.has(p)) grouped.set(p, []);
+        grouped.get(p).push(r);
+      });
+      const wb = XLSX.utils.book_new();
+      grouped.forEach((rows, parcelle) => {
+        const ws = XLSX.utils.json_to_sheet(rowsToFlatObjects(rows));
+        XLSX.utils.book_append_sheet(wb, ws, sanitizeFilenamePart(parcelle).slice(0, 31) || 'Parcelle');
+      });
+      XLSX.writeFile(wb, `ArboStock_Toutes_Parcelles_${new Date().toISOString().slice(0, 10)}.xlsx`);
     });
 
     document.getElementById('btnExportCsv').addEventListener('click', () => {
-      if (!historyRows.length) return;
-      const data = rowsToFlatObjects();
+      const activeParcelle = normalizeParcelle(parcelleInput.value);
+      const rows = getActiveParcelleRows();
+      if (!rows.length) {
+        statusEl.textContent = `Aucune ligne à exporter pour la parcelle « ${activeParcelle} ».`;
+        return;
+      }
+      const data = rowsToFlatObjects(rows);
       const headers = Object.keys(data[0]);
       const lines = [
         headers.join(';'),
@@ -524,20 +816,17 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = buildExportFilename('csv');
+      a.download = buildExportFilename(activeParcelle, 'csv');
       a.click();
       URL.revokeObjectURL(url);
     });
 
     document.getElementById('btnClearHistory').addEventListener('click', () => {
-      if (!confirm('Supprimer tout l’historique local ?')) return;
+      if (!confirm('Supprimer tout l’historique local (toutes parcelles) ?')) return;
       historyRows = [];
       localStorage.removeItem(STORAGE_KEY_ROWS);
       renderHistory();
     });
-
-    renderCalibres();
-    renderHistory();
   </script>
 </body>
 </html>
